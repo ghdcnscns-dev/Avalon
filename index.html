@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>레지스탕스: 아발론 - 원정 수행 & 판정기</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel Decorative, Noto Serif KR & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js for subtle sound feedback -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        serif: ['"Cinzel"', '"Noto Serif KR"', 'serif'],
+                        display: ['"Noto Serif KR"', '"Cinzel Decorative"', 'serif'],
+                    },
+                    colors: {
+                        avalon: {
+                            bg: '#11161C',
+                            slate: '#1E242B',
+                            card: '#232B35',
+                            border: '#3E4A59',
+                            amber: '#F59E0B',
+                            amberDeep: '#D97706',
+                            gold: '#EAB308',
+                            goldLight: '#FDE68A',
+                            stone: '#D6CFC2',
+                            stoneMuted: '#A89F91',
+                            merlinTeal: '#0F4C5C',
+                            merlinTealBright: '#1B6B7D',
+                            good: '#0F5C73',
+                            goodGlow: '#38BDF8',
+                            evil: '#881337',
+                            evilGlow: '#F43F5E',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'flip-in': 'flipIn 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards',
+                        'scale-up': 'scaleUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        flipIn: {
+                            '0%': { transform: 'rotateY(90deg) scale(0.85)', opacity: '0' },
+                            '100%': { transform: 'rotateY(0deg) scale(1)', opacity: '1' },
+                        },
+                        scaleUp: {
+                            '0%': { transform: 'scale(0.9)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 모바일 터치 최적화 및 스크롤바 정돈 */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input {
+            user-select: text;
+        }
+        body {
+            background-color: #11161C;
+            /* 아발론 커버 아트의 황금 노을 + 성벽 그림자 + 멀린 청록빛 톤의 배경 그라디언트 */
+            background-image: 
+                radial-gradient(ellipse at 50% -5%, rgba(245, 158, 11, 0.28) 0%, rgba(217, 119, 6, 0.12) 32%, transparent 65%),
+                radial-gradient(circle at 88% 35%, rgba(15, 76, 92, 0.24) 0%, transparent 45%),
+                radial-gradient(circle at 15% 85%, rgba(30, 36, 43, 0.9) 0%, transparent 60%);
+            min-height: 100dvh;
+        }
+        /* 고전 양피지 & 석조 프레임 질감 */
+        .avalon-panel {
+            background: linear-gradient(165deg, rgba(35, 43, 53, 0.96) 0%, rgba(22, 28, 36, 0.98) 100%);
+            border: 1.5px solid rgba(234, 179, 8, 0.38);
+            box-shadow: 
+                0 10px 28px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(253, 230, 138, 0.16),
+                inset 0 0 24px rgba(15, 76, 92, 0.14);
+            position: relative;
+        }
+        /* 양피지 느낌의 인셋 박스 */
+        .parchment-inset {
+            background: linear-gradient(180deg, rgba(214, 207, 194, 0.08) 0%, rgba(17, 22, 28, 0.85) 100%);
+            border: 1px solid rgba(214, 207, 194, 0.22);
+        }
+        .amber-glow {
+            box-shadow: 0 4px 22px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+        /* 멀린 청록 & 금장 켈틱 버튼 (원정 성공) */
+        .merlin-good-btn {
+            background: linear-gradient(135deg, #0F4C5C 0%, #1B6B7D 55%, #0D3B49 100%);
+            border: 2px solid #EAB308;
+            box-shadow: 0 8px 24px -4px rgba(15, 76, 92, 0.75), inset 0 1px 0 rgba(253, 230, 138, 0.3);
+        }
+        /* 모드레드 암흑 적색 & 금장 버튼 (원정 실패) */
+        .mordred-evil-btn {
+            background: linear-gradient(135deg, #6B1426 0%, #991B1B 55%, #450A0A 100%);
+            border: 2px solid #F59E0B;
+            box-shadow: 0 8px 24px -4px rgba(153, 27, 27, 0.65), inset 0 1px 0 rgba(253, 230, 138, 0.2);
+        }
+        /* 타이틀 텍스트 섀도우 (커버 아트의 강렬한 흰색 타이포그래피 재현) */
+        .avalon-title-shadow {
+            text-shadow: 0 3px 12px rgba(17, 22, 28, 0.85), 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+    </style>
+</head>
+<body class="text-avalon-stone flex flex-col items-center antialiased">
+
+    <!-- 상단 커버 아트 일러스트 배너 & 5라운드 스코어 트랙 -->
+    <header class="w-full max-w-md mx-auto pt-2.5 px-3">
+        
+        <!-- 아발론 빅 박스 에디션 커버 테마 배너 -->
+        <div class="relative rounded-2xl overflow-hidden border border-avalon-gold/50 shadow-2xl mb-2.5">
+            <!-- 황금빛 노을 하늘 배경 + 성탑 + 앙상한 나무 + 청록 망토 멀린 일러스트 SVG -->
+            <svg viewBox="0 0 400 132" class="w-full h-28 sm:h-32 object-cover block" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                    <!-- 황금 노을 하늘 그라디언트 -->
+                    <linearGradient id="sunsetSky" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#D97706"/>
+                        <stop offset="45%" stop-color="#F59E0B"/>
+                        <stop offset="78%" stop-color="#FBBF24"/>
+                        <stop offset="100%" stop-color="#B45309"/>
+                    </linearGradient>
+                    <!-- 성벽 석조 음영 -->
+                    <linearGradient id="castleStone" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#D6CFC2"/>
+                        <stop offset="60%" stop-color="#9A9183"/>
+                        <stop offset="100%" stop-color="#4A4E54"/>
+                    </linearGradient>
+                    <!-- 멀린 청록색 망토 -->
+                    <linearGradient id="merlinCloak" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#1B6B7D"/>
+                        <stop offset="50%" stop-color="#0F4C5C"/>
+                        <stop offset="100%" stop-color="#092933"/>
+                    </linearGradient>
+                    <!-- 하단 어두운 비네팅 -->
+                    <linearGradient id="bottomFade" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#11161C" stop-opacity="0"/>
+                        <stop offset="70%" stop-color="#11161C" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="#11161C" stop-opacity="0.92"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- 1. 황금빛 하늘 배경 -->
+                <rect width="400" height="132" fill="url(#sunsetSky)"/>
+                <!-- 은은한 노을 구름 텍스처 -->
+                <circle cx="215" cy="48" r="65" fill="#FEF3C7" opacity="0.28"/>
+                <circle cx="95" cy="30" r="45" fill="#FDE68A" opacity="0.22"/>
+
+                <!-- 2. 배경 앙상한 나뭇가지 실루엣 (커버 좌측/중앙 특징) -->
+                <g stroke="#292524" stroke-linecap="round" fill="none" opacity="0.65">
+                    <path d="M52 130 L52 45 M52 75 L34 52 M52 62 L68 38 M34 52 L24 40 M68 38 L76 24" stroke-width="2.2"/>
+                    <path d="M168 130 L172 48 M171 82 L152 56 M171 66 L190 42 M190 42 L202 26 M152 56 L142 38" stroke-width="2.5"/>
+                </g>
+
+                <!-- 3. 중세 석조 성탑 (좌측 배치) -->
+                <g>
+                    <!-- 성탑 본체 -->
+                    <rect x="64" y="24" width="46" height="62" fill="url(#castleStone)" stroke="#1E242B" stroke-width="1.5"/>
+                    <!-- 성탑 상단 흉벽 (성가퀴) -->
+                    <path d="M60 14 h8 v5 h6 v-5 h9 v5 h6 v-5 h9 v5 h6 v-5 h10 v12 h-54 z" fill="#C7BFB0" stroke="#1E242B" stroke-width="1.5"/>
+                    <!-- 성탑 창문 & 어두운 틈 -->
+                    <rect x="93" y="34" width="7" height="28" rx="3.5" fill="#1E242B"/>
+                    <path d="M74 62 a5 5 0 0 1 10 0 v14 h-10 z" fill="#1E242B"/>
+                    <path d="M88 62 a5 5 0 0 1 10 0 v14 h-10 z" fill="#1E242B"/>
+                    <!-- 하단 성벽 및 아치형 성문 -->
+                    <rect x="44" y="84" width="104" height="48" fill="#57534E" stroke="#1E242B" stroke-width="1.5"/>
+                    <rect x="112" y="54" width="32" height="32" fill="#8C8375" stroke="#1E242B" stroke-width="1.5"/>
+                    <path d="M68 132 v-22 a14 14 0 0 1 28 0 v22 z" fill="#11161C"/>
+                    <path d="M116 132 v-16 a9 9 0 0 1 18 0 v16 z" fill="#181E26"/>
+                </g>
+
+                <!-- 4. 청록색 켈트 망토를 입은 멀린 (우측 배치) -->
+                <g transform="translate(274, 22)">
+                    <!-- 지팡이 -->
+                    <line x1="26" y1="14" x2="18" y2="112" stroke="#FDE68A" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="26" y1="14" x2="18" y2="112" stroke="#78350F" stroke-width="1.5" stroke-linecap="round"/>
+                    <!-- 망토 실루엣 -->
+                    <path d="M48 16 C35 16, 26 28, 22 48 L6 112 L96 112 L84 46 C78 26, 64 16, 48 16 Z" fill="url(#merlinCloak)" stroke="#091E26" stroke-width="1.8"/>
+                    <!-- 후드 및 얼굴 그림자 -->
+                    <path d="M48 18 C36 20, 32 34, 34 48 C42 54, 54 54, 60 46 C62 32, 58 20, 48 18 Z" fill="#11161C"/>
+                    <!-- 수염 실루엣 -->
+                    <path d="M38 44 Q46 72 56 44 Q48 52 38 44 Z" fill="#D6CFC2" opacity="0.85"/>
+                    <!-- 청록 망토 위의 황금 켈트 매듭(Celtic Knot) 자수 문양 -->
+                    <g stroke="#EAB308" stroke-width="1.1" fill="none" opacity="0.85">
+                        <circle cx="64" cy="58" r="11"/>
+                        <circle cx="72" cy="68" r="9"/>
+                        <path d="M54 52 Q68 44 78 60 T62 82 T52 64 Z"/>
+                        <path d="M46 24 Q56 28 54 40"/>
+                    </g>
+                </g>
+
+                <!-- 하단 그라디언트 페이드 -->
+                <rect width="400" height="132" fill="url(#bottomFade)"/>
+            </svg>
+
+            <!-- 배너 위 타이틀 & 컨트롤 오버레이 -->
+            <div class="absolute inset-0 p-3.5 flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                    <div class="bg-avalon-bg/75 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-avalon-gold/40">
+                        <span class="font-serif text-[10px] tracking-[0.2em] text-avalon-goldLight uppercase font-bold">The Resistance</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="soundToggleBtn" onclick="toggleSound()" class="p-2 rounded-xl bg-avalon-bg/85 backdrop-blur-sm border border-avalon-gold/40 text-avalon-goldLight hover:text-white transition shadow-md" title="효과음 켜기/끄기">
+                            <span id="soundIcon" class="text-sm">🔊</span>
+                        </button>
+                        <button onclick="openResetAllModal()" class="px-2.5 py-1.5 rounded-xl bg-avalon-bg/85 backdrop-blur-sm border border-avalon-gold/40 text-xs font-bold text-avalon-stone hover:text-amber-300 transition shadow-md">
+                            새 게임
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 커버 아트의 '아발론' 화이트 세리프 타이포그래피 & 황금 장식선 -->
+                <div class="text-center pb-0.5">
+                    <h1 class="font-display text-3xl font-black tracking-wider text-white avalon-title-shadow leading-none">
+                        아발론
+                    </h1>
+                    <!-- 황금 켈틱 장식 디바이더 -->
+                    <div class="flex items-center justify-center gap-2 mt-1">
+                        <span class="h-[1px] w-8 bg-gradient-to-r from-transparent to-avalon-goldLight"></span>
+                        <span class="text-[11px] font-bold tracking-[0.2em] text-avalon-goldLight drop-shadow whitespace-nowrap">원정 판정기</span>
+                        <span class="h-[1px] w-8 bg-gradient-to-l from-transparent to-avalon-goldLight"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1R ~ 5R 원정 히스토리 트랙 (고전 석판 & 밀랍 인장 스타일) -->
+        <div class="avalon-panel rounded-2xl p-2.5 sm:p-3">
+            <div class="flex items-center justify-between gap-1 text-xs mb-2 px-0.5">
+                <span class="font-bold text-cyan-300 flex items-center gap-1 whitespace-nowrap shrink-0">
+                    <!-- 커스텀 성배/방패 SVG 아이콘 -->
+                    <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+                        <path d="M12 7v10M8 11h8" stroke="#EAB308" stroke-width="1.8"/>
+                    </svg>
+                    선 <strong id="goodScoreText" class="text-sm sm:text-base text-white">0</strong>승
+                </span>
+                <span class="text-avalon-goldLight font-bold text-[11px] sm:text-xs tracking-tight truncate px-1" id="gameStatusBadge">준비 중</span>
+                <span class="font-bold text-rose-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                    <!-- 커스텀 단검/불꽃 SVG 아이콘 -->
+                    <svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/>
+                        <path d="M13 19l6-6M16 16l4 4M19 21l2-2"/>
+                    </svg>
+                    악 <strong id="evilScoreText" class="text-sm sm:text-base text-white">0</strong>승
+                </span>
+            </div>
+            
+            <div id="roundTrackContainer" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                <!-- JS에서 1R~5R 원형/문장 슬롯 렌더링 -->
+            </div>
+        </div>
+
+        <!-- 상단 트랙과 하단 조작 패널을 자연스럽게 연결하는 켈틱 황금 디바이더 -->
+        <div class="flex items-center justify-center gap-3 my-2 px-6 opacity-85" aria-hidden="true">
+            <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-avalon-gold/50 to-avalon-gold"></span>
+            <svg class="w-3.5 h-3.5 text-avalon-amber shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+            </svg>
+            <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-avalon-gold/50 to-avalon-gold"></span>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 (화면 전환 컨테이너) -->
+    <main class="w-full max-w-md mx-auto flex-1 flex flex-col justify-start px-3 pb-2.5">
+        
+        <!-- =========================================================
+             [1단계] 원정 설정 화면 (Setup View)
+        ========================================================== -->
+        <section id="view-setup" class="space-y-3 animate-scale-up">
+            <div class="avalon-panel rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+                <!-- 총 플레이어 인원 선택 (5~10명) -->
+                <div>
+                    <div class="flex justify-between items-center gap-2 mb-2">
+                        <label class="text-xs font-bold text-avalon-goldLight tracking-tight flex items-center gap-1 whitespace-nowrap">
+                            <span class="text-avalon-amber">❖</span> 총 인원
+                        </label>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-avalon-merlinTeal/50 border border-avalon-gold/30 text-avalon-stone whitespace-nowrap" id="teamRatioHint">선 4 · 악 3</span>
+                    </div>
+                    <div class="grid grid-cols-6 gap-1 sm:gap-1.5" id="playerCountButtons">
+                        <!-- 5~10 버튼 JS 생성 -->
+                    </div>
+                </div>
+
+                <!-- 현재 라운드 선택 (1R~5R) -->
+                <div>
+                    <label class="block text-xs font-bold text-avalon-goldLight tracking-tight mb-2 flex items-center gap-1 whitespace-nowrap">
+                        <span class="text-avalon-amber">❖</span> 원정 라운드
+                    </label>
+                    <div class="grid grid-cols-5 gap-1 sm:gap-1.5" id="roundSelectButtons">
+                        <!-- 1R~5R 버튼 JS 생성 -->
+                    </div>
+                </div>
+
+                <!-- 자동 계산된 원정 규칙 요약 카드 (수동 조절 지원) -->
+                <div class="parchment-inset rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="shrink-0">
+                        <p class="text-[11px] text-avalon-stoneMuted mb-1 font-medium whitespace-nowrap">파견 인원</p>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="adjustQuestSize(-1)" class="w-7 h-7 rounded-lg bg-avalon-slate border border-avalon-gold/40 text-avalon-goldLight font-bold active:scale-95">-</button>
+                            <span class="text-lg sm:text-xl font-black text-avalon-amber whitespace-nowrap min-w-[2.4rem] text-center" id="questSizeDisplay">2명</span>
+                            <button onclick="adjustQuestSize(1)" class="w-7 h-7 rounded-lg bg-avalon-slate border border-avalon-gold/40 text-avalon-goldLight font-bold active:scale-95">+</button>
+                        </div>
+                    </div>
+                    <div class="h-9 w-[1px] bg-avalon-gold/25 shrink-0"></div>
+                    <div class="text-right shrink-0">
+                        <p class="text-[11px] text-avalon-stoneMuted mb-1 font-medium whitespace-nowrap">실패 기준</p>
+                        <button onclick="toggleFailThreshold()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-950/75 border border-rose-500/50 text-rose-200 text-xs font-bold active:scale-95 whitespace-nowrap" title="클릭하여 실패 기준 전환">
+                            <span>실패 <strong id="failThresholdDisplay" class="text-rose-400 text-sm">1장</strong>+</span>
+                            <span class="text-[10px] opacity-80">🔄</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 원정 출발 버튼 (커버 아트의 황금 노을 빛 그라디언트) -->
+            <button onclick="startQuestVoting()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 border border-yellow-200/60 text-avalon-bg font-black text-base sm:text-lg tracking-tight amber-glow active:scale-[0.98] transition flex items-center justify-center gap-2 whitespace-nowrap">
+                <!-- 성탑/검 커스텀 SVG -->
+                <svg class="w-5 h-5 text-avalon-bg shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M5 3h2v2h2V3h2v2h2V3h2v2h2V3h2v5l-2 2v11H7V10L5 8V3zm6 11v5h2v-5h-2z"/>
+                </svg>
+                <span>원정 출발</span>
+            </button>
+        </section>
+
+        <!-- =========================================================
+             [2-A단계] 폰 전달 대기 화면 (Pass Device Screen)
+        ========================================================== -->
+        <section id="view-pass" class="hidden space-y-3 text-center animate-scale-up">
+            <div class="avalon-panel rounded-3xl p-5 relative overflow-hidden">
+                <!-- 상단 진행률 바 -->
+                <div class="mb-4">
+                    <div class="flex justify-between text-xs font-bold text-avalon-stoneMuted mb-1.5">
+                        <span id="passRoundLabel" class="whitespace-nowrap">1R 원정</span>
+                        <span class="text-avalon-amber whitespace-nowrap" id="passProgressText">1 / 2명</span>
+                    </div>
+                    <div class="w-full h-2 bg-avalon-bg rounded-full overflow-hidden border border-avalon-border/60">
+                        <div id="passProgressBar" class="h-full bg-gradient-to-r from-avalon-merlinTealBright to-avalon-amber transition-all duration-300" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- 멀린 후드 & 켈트 매듭 보안 메달리온 SVG -->
+                <div class="w-20 h-20 mx-auto mb-3.5 rounded-full bg-gradient-to-b from-avalon-merlinTeal to-avalon-bg border-2 border-avalon-gold flex items-center justify-center shadow-[0_0_25px_rgba(15,76,92,0.8)]">
+                    <svg class="w-12 h-12 text-avalon-goldLight" viewBox="0 0 64 64" fill="none">
+                        <!-- 켈틱 원형 테두리 -->
+                        <circle cx="32" cy="32" r="28" stroke="#EAB308" stroke-width="1.5" stroke-dasharray="4 3"/>
+                        <!-- 멀린 후드 실루엣 -->
+                        <path d="M32 10C20 12 14 26 12 48H52C50 26 44 12 32 10Z" fill="#0F4C5C" stroke="#FDE68A" stroke-width="2"/>
+                        <path d="M32 14C24 16 21 26 22 36C27 40 37 40 42 36C43 26 40 16 32 14Z" fill="#11161C"/>
+                        <!-- 수염 및 지팡이 -->
+                        <path d="M25 34Q32 50 39 34" fill="#D6CFC2"/>
+                        <line x1="46" y1="12" x2="42" y2="52" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                
+                <p class="font-serif text-[10px] font-bold text-avalon-amber tracking-[0.2em] uppercase mb-1">PASS &amp; PLAY</p>
+                <h2 class="text-xl sm:text-2xl font-black text-white mb-2 whitespace-nowrap">
+                    <span id="currentVoterName" class="text-avalon-amber underline decoration-avalon-gold/50 underline-offset-4">1번 대원</span> 차례
+                </h2>
+                <p class="text-xs sm:text-sm text-avalon-stone leading-relaxed mb-5 break-keep">
+                    기기를 해당 대원에게 넘겨주세요.<br>
+                    <span class="text-[11px] text-avalon-stoneMuted">※ 결과는 무작위로 섞여 공개됩니다.</span>
+                </p>
+
+                <button onclick="showVoteChoiceScreen()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 border border-yellow-200/50 text-avalon-bg font-black text-base sm:text-lg amber-glow active:scale-[0.98] transition whitespace-nowrap">
+                    본인 확인 · 선택하기 👉
+                </button>
+            </div>
+
+            <!-- 실수 방지 초기화 버튼 -->
+            <button onclick="openResetQuestModal()" class="text-xs text-avalon-stoneMuted hover:text-rose-400 underline py-1.5 whitespace-nowrap">
+                이번 원정 다시하기
+            </button>
+        </section>
+
+        <!-- =========================================================
+             [2-B단계] 비밀 투표 선택 화면 (Secret Vote Screen)
+        ========================================================== -->
+        <section id="view-vote" class="hidden space-y-3 animate-scale-up">
+            <div class="avalon-panel rounded-3xl p-4 sm:p-5">
+                <div class="text-center mb-3.5">
+                    <span class="inline-block px-3 py-0.5 rounded-full bg-avalon-merlinTeal/40 border border-avalon-gold/50 text-xs font-bold text-avalon-goldLight mb-1.5 whitespace-nowrap">
+                        <span id="voteScreenMemberName">1번 대원</span> 선택
+                    </span>
+                    <h2 class="font-display text-lg sm:text-xl font-black text-white whitespace-nowrap">원정 카드를 선택하세요</h2>
+                    <p class="text-xs text-avalon-stone mt-2 parchment-inset py-2 px-2.5 rounded-xl leading-relaxed break-keep">
+                        🛡️ <strong class="text-cyan-300">선</strong>은 <strong>[성공]</strong>만 선택 · 🗡️ <strong class="text-rose-400">악</strong>만 <strong>[실패]</strong> 가능
+                    </p>
+                </div>
+
+                <!-- 아발론 커버 스타일: 청록/금장(성공) vs 암흑적색/금장(실패) 버튼 -->
+                <div class="grid grid-cols-1 gap-3 my-3.5">
+                    <button id="btnSelectSuccess" onclick="selectCardOption('SUCCESS')" class="group relative w-full py-4 px-4 rounded-2xl merlin-good-btn text-white active:scale-[0.98] transition flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3">
+                            <!-- 성배 & 켈트 매듭 SVG 아이콘 -->
+                            <div class="w-11 h-11 rounded-xl bg-avalon-bg/40 border border-avalon-gold/60 flex items-center justify-center shrink-0">
+                                <svg class="w-7 h-7 text-avalon-goldLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" fill="rgba(234,179,8,0.2)"/>
+                                    <path d="M17 5h2a2 2 0 0 1 0 4h-2M7 5H5a2 2 0 0 0 0 4h2"/>
+                                    <circle cx="12" cy="8" r="1.5" fill="#FDE68A"/>
+                                </svg>
+                            </div>
+                            <div class="text-left">
+                                <div class="font-serif text-[10px] tracking-[0.18em] text-avalon-goldLight uppercase">Quest Success</div>
+                                <div class="text-xl font-black tracking-tight text-white whitespace-nowrap">원정 성공</div>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-avalon-gold/20 border border-avalon-gold/50 text-xs font-bold text-avalon-goldLight shrink-0 whitespace-nowrap">선택</span>
+                    </button>
+
+                    <button id="btnSelectFail" onclick="selectCardOption('FAIL')" class="group relative w-full py-4 px-4 rounded-2xl mordred-evil-btn text-white active:scale-[0.98] transition flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3">
+                            <!-- 모드레드 뱀/단검 문장 SVG 아이콘 -->
+                            <div class="w-11 h-11 rounded-xl bg-avalon-bg/45 border border-amber-500/60 flex items-center justify-center shrink-0">
+                                <svg class="w-7 h-7 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                    <path d="M12 2L15 8L12 21L9 8L12 2Z" fill="rgba(244,63,94,0.25)"/>
+                                    <path d="M7 9h10M10 4l4 4M14 4l-4 4" stroke="#FBBF24"/>
+                                </svg>
+                            </div>
+                            <div class="text-left">
+                                <div class="font-serif text-[10px] tracking-[0.18em] text-rose-200 uppercase">Quest Fail</div>
+                                <div class="text-xl font-black tracking-tight text-white whitespace-nowrap">원정 실패</div>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-black/30 border border-amber-500/50 text-xs font-bold text-amber-300 shrink-0 whitespace-nowrap">선택</span>
+                    </button>
+                </div>
+
+                <!-- 2단계 확정 확인 영역 (옆 사람 시선 차단 & 오터치 방지) -->
+                <div id="confirmSelectionBox" class="hidden mt-3 p-3.5 rounded-2xl bg-avalon-bg border-2 border-avalon-gold text-center space-y-2.5 animate-scale-up">
+                    <p class="text-sm font-bold text-avalon-stone whitespace-nowrap">
+                        선택: <span id="selectedPreviewLabel" class="text-base font-black px-2 py-0.5 rounded"></span>
+                    </p>
+                    <p class="text-[11px] text-avalon-stoneMuted">확정 시 즉시 화면이 가려집니다.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="cancelCardSelection()" class="py-2.5 rounded-xl bg-avalon-slate border border-avalon-border text-avalon-stone font-bold text-xs sm:text-sm active:scale-95 whitespace-nowrap">
+                            다시 고르기
+                        </button>
+                        <button onclick="confirmAndNextVoter()" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-avalon-bg font-black text-xs sm:text-sm shadow active:scale-95 whitespace-nowrap">
+                            확정 및 전달 🔒
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             [3-A단계] 모든 투표 완료 - 결과 공개 전 대기 화면
+        ========================================================== -->
+        <section id="view-ready-reveal" class="hidden space-y-3 text-center animate-scale-up">
+            <div class="avalon-panel rounded-3xl p-6 space-y-4">
+                <!-- 황금 밀랍 인장 두루마리 SVG -->
+                <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-amber-500/20 to-avalon-merlinTeal/30 border-2 border-avalon-gold flex items-center justify-center animate-pulse-slow shadow-[0_0_25px_rgba(245,158,11,0.3)]">
+                    <svg class="w-11 h-11 text-avalon-goldLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z" fill="rgba(214,207,194,0.1)"/>
+                        <path d="M8 7h8M8 11h8M8 15h4" stroke="#FDE68A"/>
+                        <circle cx="16" cy="16" r="3" fill="#B91C1C" stroke="#F59E0B" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-serif text-[11px] font-bold text-avalon-amber tracking-[0.2em] uppercase">VOTING COMPLETE</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-black text-white mt-1 break-keep">모든 원정대원 선택 완료!</h2>
+                </div>
+                <p class="text-xs sm:text-sm text-avalon-stone leading-relaxed parchment-inset p-3.5 rounded-2xl break-keep">
+                    제출된 카드는 무작위로 섞였습니다.<br>
+                    모두 함께 볼 수 있게 결과를 공개하세요.
+                </p>
+
+                <button id="revealBtn" onclick="revealQuestResults()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-500 border border-yellow-200/70 text-avalon-bg font-black text-base sm:text-lg amber-glow active:scale-[0.98] transition whitespace-nowrap">
+                    ✨ 원정 결과 공개
+                </button>
+            </div>
+
+            <button onclick="openResetQuestModal()" class="text-xs text-avalon-stoneMuted hover:text-rose-400 underline py-1.5 whitespace-nowrap">
+                이번 원정 다시하기
+            </button>
+        </section>
+
+        <!-- =========================================================
+             [3-B단계] 최종 결과 판정 화면 (Result Screen)
+        ========================================================== -->
+        <section id="view-result" class="hidden space-y-3 animate-scale-up">
+            <div class="avalon-panel rounded-3xl p-4 sm:p-5 text-center space-y-3.5">
+                <div class="flex items-center justify-between gap-2 text-xs text-avalon-stoneMuted px-0.5">
+                    <span id="resultRoundTitle" class="font-bold text-avalon-goldLight whitespace-nowrap">1R 원정 결과</span>
+                    <span id="resultRuleSummary" class="whitespace-nowrap">실패 1장+ 시 실패</span>
+                </div>
+
+                <!-- 셔플된 카드 공개 그리드 -->
+                <div id="revealedCardsContainer" class="flex flex-wrap justify-center gap-2 py-1.5">
+                    <!-- JS에서 한 장씩 애니메이션으로 아발론 카드 렌더링 -->
+                </div>
+
+                <!-- 성공 / 실패 집계 요약 -->
+                <div id="resultSummaryStats" class="hidden grid grid-cols-2 gap-2.5 pt-0.5">
+                    <div class="bg-avalon-merlinTeal/45 border border-avalon-gold/50 rounded-2xl p-2.5">
+                        <div class="text-xs text-cyan-200 font-bold mb-0.5 whitespace-nowrap">🏆 성공</div>
+                        <div class="text-xl sm:text-2xl font-black text-white whitespace-nowrap"><span id="resSuccessCount">0</span>장</div>
+                    </div>
+                    <div class="bg-rose-950/65 border border-rose-500/50 rounded-2xl p-2.5">
+                        <div class="text-xs text-rose-200 font-bold mb-0.5 whitespace-nowrap">🗡️ 실패</div>
+                        <div class="text-xl sm:text-2xl font-black text-rose-400 whitespace-nowrap"><span id="resFailCount">0</span>장</div>
+                    </div>
+                </div>
+
+                <!-- 최종 판정 배너 -->
+                <div id="finalVerdictBanner" class="hidden rounded-2xl p-3.5 border-2 animate-scale-up">
+                    <div id="verdictIcon" class="flex justify-center mb-1"></div>
+                    <h2 id="verdictTitle" class="font-display text-xl sm:text-2xl font-black tracking-tight whitespace-nowrap">원정 성공!</h2>
+                    <p id="verdictSubtitle" class="text-xs mt-1 opacity-95 break-keep">선 진영이 원정을 완수했습니다.</p>
+                </div>
+            </div>
+
+            <!-- 다음 행동 버튼 그룹 -->
+            <div id="resultActionButtons" class="hidden space-y-2">
+                <button id="nextRoundBtn" onclick="prepareNextRound()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 border border-yellow-200/50 text-avalon-bg font-black text-sm sm:text-base amber-glow active:scale-[0.98] transition whitespace-nowrap">
+                    다음 라운드 ➡️
+                </button>
+                <button onclick="copyResultToClipboard()" class="w-full py-3 rounded-2xl avalon-panel text-avalon-stone font-bold text-xs sm:text-sm hover:border-avalon-gold active:scale-[0.98] transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <span>📋 결과 복사 (카톡 공유)</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 워터마크 푸터 -->
+    <footer class="w-full max-w-md mx-auto pb-3.5 px-3 text-center">
+        <p class="text-[11px] text-avalon-stoneMuted/80 tracking-tight whitespace-nowrap">
+            Avalon Big Box Theme &middot; <span class="text-avalon-stone font-medium">제작자 천상민</span>
+        </p>
+    </footer>
+
+    <!-- =========================================================
+         커스텀 확인 모달 & 토스트 메시지 (alert/confirm 미사용)
+    ========================================================== -->
+    <div id="customModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="avalon-panel rounded-2xl max-w-xs w-full p-5 text-center space-y-3.5 shadow-2xl animate-scale-up">
+            <h3 id="modalTitle" class="font-display text-lg font-black text-white">안내</h3>
+            <p id="modalMessage" class="text-xs sm:text-sm text-avalon-stone leading-relaxed break-keep"></p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="closeModal()" class="py-2.5 rounded-xl bg-avalon-slate border border-avalon-border text-avalon-stone font-bold text-sm">취소</button>
+                <button id="modalConfirmBtn" class="py-2.5 rounded-xl bg-rose-700 border border-rose-400/50 text-white font-bold text-sm">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toastBanner" class="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-avalon-slate/95 border border-avalon-gold text-avalon-goldLight text-xs font-bold shadow-xl whitespace-nowrap">
+        복사되었습니다!
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. 아발론 공식 데이터 및 애플리케이션 상태 관리
+        ===================================================================== */
+        const AVALON_RULES = {
+            5:  { good: 3, evil: 2, quests: [2, 3, 2, 3, 3] },
+            6:  { good: 4, evil: 2, quests: [2, 3, 4, 3, 4] },
+            7:  { good: 4, evil: 3, quests: [2, 3, 3, 4, 4] },
+            8:  { good: 5, evil: 3, quests: [3, 4, 4, 5, 5] },
+            9:  { good: 6, evil: 3, quests: [3, 4, 4, 5, 5] },
+            10: { good: 6, evil: 4, quests: [3, 4, 4, 5, 5] }
+        };
+
+        const state = {
+            totalPlayers: 7,          // 기본 7인 추천
+            currentRound: 1,          // 1 ~ 5
+            questSize: 2,             // 현재 원정 파견 인원
+            failThreshold: 1,         // 원정 실패에 필요한 실패 카드 수 (1 또는 2)
+            votes: [],                // 제출된 투표 배열 ('SUCCESS' | 'FAIL')
+            currentVoterIndex: 0,     // 현재 투표 중인 원정대원 인덱스
+            pendingChoice: null,      // 확정 전 임시 선택값
+            soundEnabled: true,       // 효과음 활성화 여부
+            // 1R ~ 5R 히스토리: null | { outcome: 'SUCCESS'|'FAIL', successCount, failCount, questSize }
+            history: [null, null, null, null, null]
+        };
+
+        /* =====================================================================
+           2. Tone.js 기반 중세 하프/종소리 웹 오디오 효과음
+        ===================================================================== */
+        let synth = null;
+        function playTone(type) {
+            if (!state.soundEnabled) return;
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.8 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease('E4', '16n', now);
+                } else if (type === 'confirm') {
+                    synth.triggerAttackRelease(['C4', 'G4'], '8n', now);
+                } else if (type === 'card') {
+                    synth.triggerAttackRelease('A4', '16n', now);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '4n', now);
+                } else if (type === 'fail') {
+                    synth.triggerAttackRelease(['D3', 'F3', 'Ab3', 'B3'], '2n', now);
+                }
+            } catch (e) {
+                // 오디오 컨텍스트 제한 시 조용히 무시
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            if (state.soundEnabled) playTone('click');
+        }
+
+        /* =====================================================================
+           3. 초기화 및 설정 화면 렌더링
+        ===================================================================== */
+        function initApp() {
+            renderPlayerCountButtons();
+            renderRoundSelectButtons();
+            applyOfficialRuleForRound();
+            renderRoundTrack();
+            switchView('view-setup');
+        }
+
+        function renderPlayerCountButtons() {
+            const container = document.getElementById('playerCountButtons');
+            container.innerHTML = '';
+            for (let count = 5; count <= 10; count++) {
+                const isSelected = state.totalPlayers === count;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = `${count}명`;
+                btn.className = isSelected
+                    ? 'py-2 rounded-xl bg-gradient-to-b from-amber-500 to-amber-600 text-avalon-bg font-black text-xs sm:text-sm border border-yellow-200 shadow-md transition whitespace-nowrap'
+                    : 'py-2 rounded-xl bg-avalon-slate/90 text-avalon-stone hover:text-white font-bold text-xs sm:text-sm border border-avalon-border/70 transition whitespace-nowrap';
+                btn.onclick = () => {
+                    playTone('click');
+                    state.totalPlayers = count;
+                    renderPlayerCountButtons();
+                    applyOfficialRuleForRound();
+                };
+                container.appendChild(btn);
+            }
+        }
+
+        function renderRoundSelectButtons() {
+            const container = document.getElementById('roundSelectButtons');
+            container.innerHTML = '';
+            for (let r = 1; r <= 5; r++) {
+                const isSelected = state.currentRound === r;
+                const record = state.history[r - 1];
+                let badge = '';
+                if (record) {
+                    badge = record.outcome === 'SUCCESS' ? '🏆' : '🗡️';
+                }
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = `${r}R${badge}`;
+                btn.className = isSelected
+                    ? 'py-2 rounded-xl bg-gradient-to-b from-avalon-merlinTealBright to-avalon-merlinTeal text-avalon-goldLight font-black text-xs sm:text-sm border border-avalon-gold shadow-md transition whitespace-nowrap'
+                    : 'py-2 rounded-xl bg-avalon-slate/90 text-avalon-stone hover:text-white font-bold text-xs sm:text-sm border border-avalon-border/70 transition whitespace-nowrap';
+                btn.onclick = () => {
+                    playTone('click');
+                    state.currentRound = r;
+                    renderRoundSelectButtons();
+                    applyOfficialRuleForRound();
+                    renderRoundTrack();
+                };
+                container.appendChild(btn);
+            }
+        }
+
+        // 선택된 총 인원과 라운드에 맞춰 공식 원정 인원 및 실패 기준 자동 적용
+        function applyOfficialRuleForRound() {
+            const rule = AVALON_RULES[state.totalPlayers];
+            document.getElementById('teamRatioHint').textContent = `선 ${rule.good} · 악 ${rule.evil}`;
+            state.questSize = rule.quests[state.currentRound - 1];
+            // 7인 이상 & 4라운드일 때만 실패 카드 2장 이상 필요
+            state.failThreshold = (state.totalPlayers >= 7 && state.currentRound === 4) ? 2 : 1;
+            updateQuestRuleUI();
+        }
+
+        function adjustQuestSize(delta) {
+            playTone('click');
+            const next = state.questSize + delta;
+            if (next >= 1 && next <= state.totalPlayers) {
+                state.questSize = next;
+                updateQuestRuleUI();
+            }
+        }
+
+        function toggleFailThreshold() {
+            playTone('click');
+            state.failThreshold = state.failThreshold === 1 ? 2 : 1;
+            updateQuestRuleUI();
+        }
+
+        function updateQuestRuleUI() {
+            document.getElementById('questSizeDisplay').textContent = `${state.questSize}명`;
+            document.getElementById('failThresholdDisplay').textContent = `${state.failThreshold}장`;
+        }
+
+        /* =====================================================================
+           4. 상단 5라운드 히스토리 트랙 업데이트 (성배/단검 SVG 문장 스타일)
+        ===================================================================== */
+        function renderRoundTrack() {
+            const container = document.getElementById('roundTrackContainer');
+            container.innerHTML = '';
+
+            let goodWins = 0;
+            let evilWins = 0;
+            const rule = AVALON_RULES[state.totalPlayers];
+
+            for (let i = 0; i < 5; i++) {
+                const roundNum = i + 1;
+                const record = state.history[i];
+                const isCurrent = state.currentRound === roundNum;
+                const reqSize = rule.quests[i];
+                const isTwoFailRound = state.totalPlayers >= 7 && roundNum === 4;
+
+                if (record) {
+                    if (record.outcome === 'SUCCESS') goodWins++;
+                    else evilWins++;
+                }
+
+                const slot = document.createElement('div');
+                let slotStyle = 'bg-avalon-bg/80 border-avalon-border/70 text-avalon-stoneMuted';
+                let innerContent = `
+                    <span class="text-[10px] font-bold opacity-80">${roundNum}R</span>
+                    <span class="text-sm font-black text-avalon-stone">${reqSize}명</span>
+                    ${isTwoFailRound ? '<span class="text-[9px] text-rose-400 font-bold leading-none">실패2</span>' : '<span class="text-[9px] opacity-0 leading-none">-</span>'}
+                `;
+
+                if (record && record.outcome === 'SUCCESS') {
+                    slotStyle = 'bg-gradient-to-b from-avalon-merlinTeal to-cyan-950 border-avalon-gold text-avalon-goldLight shadow-[0_0_12px_rgba(15,76,92,0.7)]';
+                    innerContent = `
+                        <span class="text-[10px] font-bold text-cyan-200">${roundNum}R</span>
+                        <svg class="w-5 h-5 text-avalon-goldLight my-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" fill="rgba(234,179,8,0.25)"/>
+                        </svg>
+                        <span class="text-[9px] font-bold text-cyan-200 leading-none">성공</span>
+                    `;
+                } else if (record && record.outcome === 'FAIL') {
+                    slotStyle = 'bg-gradient-to-b from-rose-900 to-rose-950 border-amber-500 text-rose-200 shadow-[0_0_12px_rgba(153,27,27,0.6)]';
+                    innerContent = `
+                        <span class="text-[10px] font-bold text-rose-200">${roundNum}R</span>
+                        <svg class="w-5 h-5 text-rose-300 my-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L15 8L12 21L9 8L12 2Z" fill="rgba(244,63,94,0.3)"/>
+                        </svg>
+                        <span class="text-[9px] font-bold text-rose-300 leading-none">실패</span>
+                    `;
+                } else if (isCurrent) {
+                    slotStyle = 'bg-avalon-slate border-2 border-avalon-amber text-white shadow-[0_0_10px_rgba(245,158,11,0.3)]';
+                }
+
+                slot.className = `rounded-xl border py-1.5 px-1 flex flex-col items-center justify-center transition ${slotStyle}`;
+                slot.innerHTML = innerContent;
+                container.appendChild(slot);
+            }
+
+            document.getElementById('goodScoreText').textContent = goodWins;
+            document.getElementById('evilScoreText').textContent = evilWins;
+
+            const statusBadge = document.getElementById('gameStatusBadge');
+            if (goodWins >= 3) {
+                statusBadge.textContent = '🏆 선 3승 (암살 단계)';
+                statusBadge.className = 'text-cyan-300 font-black text-[11px] sm:text-xs tracking-tight truncate px-1';
+            } else if (evilWins >= 3) {
+                statusBadge.textContent = '🗡️ 악 진영 승리';
+                statusBadge.className = 'text-rose-400 font-black text-[11px] sm:text-xs tracking-tight truncate px-1';
+            } else {
+                statusBadge.textContent = `${state.currentRound}R 진행 중`;
+                statusBadge.className = 'text-avalon-goldLight font-bold text-[11px] sm:text-xs tracking-tight truncate px-1';
+            }
+        }
+
+        /* =====================================================================
+           5. 1인씩 릴레이 비밀 투표 (Pass & Play) 흐름
+        ===================================================================== */
+        function startQuestVoting() {
+            playTone('confirm');
+            state.votes = [];
+            state.currentVoterIndex = 0;
+            state.pendingChoice = null;
+
+            preparePassScreen();
+        }
+
+        // 폰 전달 대기 화면 세팅
+        function preparePassScreen() {
+            const total = state.questSize;
+            const currentIdx = state.currentVoterIndex;
+            const memberLabel = `${currentIdx + 1}번 대원`;
+
+            document.getElementById('passRoundLabel').textContent = `${state.currentRound}R 원정`;
+            document.getElementById('passProgressText').textContent = `${currentIdx + 1} / ${total}명`;
+            document.getElementById('passProgressBar').style.width = `${((currentIdx) / total) * 100}%`;
+            document.getElementById('currentVoterName').textContent = memberLabel;
+
+            switchView('view-pass');
+        }
+
+        // 비밀 선택 화면 열기
+        function showVoteChoiceScreen() {
+            playTone('click');
+            const memberLabel = `${state.currentVoterIndex + 1}번 대원`;
+            document.getElementById('voteScreenMemberName').textContent = memberLabel;
+            cancelCardSelection();
+            switchView('view-vote');
+        }
+
+        // 카드 선택 시 2단계 확정창 표시
+        function selectCardOption(choice) {
+            playTone('click');
+            state.pendingChoice = choice;
+            const box = document.getElementById('confirmSelectionBox');
+            const label = document.getElementById('selectedPreviewLabel');
+
+            if (choice === 'SUCCESS') {
+                label.textContent = '🏆 원정 성공';
+                label.className = 'text-lg font-black px-2.5 py-0.5 rounded bg-avalon-merlinTeal text-cyan-200 border border-avalon-gold/50';
+            } else {
+                label.textContent = '🗡️ 원정 실패';
+                label.className = 'text-lg font-black px-2.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50';
+            }
+            box.classList.remove('hidden');
+        }
+
+        function cancelCardSelection() {
+            state.pendingChoice = null;
+            document.getElementById('confirmSelectionBox').classList.add('hidden');
+        }
+
+        // 선택 확정 후 다음 원정대원 또는 결과 대기 화면으로 이동
+        function confirmAndNextVoter() {
+            if (!state.pendingChoice) return;
+            playTone('confirm');
+            state.votes.push(state.pendingChoice);
+            state.pendingChoice = null;
+            state.currentVoterIndex++;
+
+            if (state.currentVoterIndex < state.questSize) {
+                preparePassScreen();
+            } else {
+                switchView('view-ready-reveal');
+            }
+        }
+
+        /* =====================================================================
+           6. Fisher-Yates 무작위 셔플 및 결과 공개 판정
+        ===================================================================== */
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function revealQuestResults() {
+            const shuffled = shuffleArray(state.votes);
+            const successCount = shuffled.filter(v => v === 'SUCCESS').length;
+            const failCount = shuffled.filter(v => v === 'FAIL').length;
+            const isQuestSuccess = failCount < state.failThreshold;
+
+            // 라운드 히스토리 기록
+            state.history[state.currentRound - 1] = {
+                outcome: isQuestSuccess ? 'SUCCESS' : 'FAIL',
+                successCount,
+                failCount,
+                questSize: state.questSize
+            };
+
+            document.getElementById('resultRoundTitle').textContent = `${state.currentRound}R 결과 (${state.questSize}명)`;
+            document.getElementById('resultRuleSummary').textContent = `실패 ${state.failThreshold}장+ 시 실패`;
+
+            const cardsContainer = document.getElementById('revealedCardsContainer');
+            const statsBox = document.getElementById('resultSummaryStats');
+            const verdictBanner = document.getElementById('finalVerdictBanner');
+            const actionButtons = document.getElementById('resultActionButtons');
+
+            cardsContainer.innerHTML = '';
+            statsBox.classList.add('hidden');
+            verdictBanner.classList.add('hidden');
+            actionButtons.classList.add('hidden');
+
+            switchView('view-result');
+
+            // 한 장씩 순차적으로 카드 공개 애니메이션
+            shuffled.forEach((vote, idx) => {
+                setTimeout(() => {
+                    playTone('card');
+                    const cardEl = document.createElement('div');
+                    if (vote === 'SUCCESS') {
+                        cardEl.className = 'w-[5.25rem] sm:w-24 h-28 sm:h-32 rounded-2xl merlin-good-btn flex flex-col items-center justify-center p-1.5 animate-flip-in shadow-xl';
+                        cardEl.innerHTML = `
+                            <svg class="w-8 h-8 text-avalon-goldLight mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" fill="rgba(234,179,8,0.25)"/>
+                                <circle cx="12" cy="8" r="1.5" fill="#FDE68A"/>
+                            </svg>
+                            <span class="font-serif text-[8px] tracking-widest text-avalon-goldLight">SUCCESS</span>
+                            <span class="text-xs sm:text-sm font-black text-white mt-0.5 whitespace-nowrap">원정 성공</span>
+                        `;
+                    } else {
+                        cardEl.className = 'w-[5.25rem] sm:w-24 h-28 sm:h-32 rounded-2xl mordred-evil-btn flex flex-col items-center justify-center p-1.5 animate-flip-in shadow-xl';
+                        cardEl.innerHTML = `
+                            <svg class="w-8 h-8 text-rose-300 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M12 2L15 8L12 21L9 8L12 2Z" fill="rgba(244,63,94,0.3)"/>
+                                <path d="M7 9h10" stroke="#FBBF24"/>
+                            </svg>
+                            <span class="font-serif text-[8px] tracking-widest text-rose-200">FAIL</span>
+                            <span class="text-xs sm:text-sm font-black text-white mt-0.5 whitespace-nowrap">원정 실패</span>
+                        `;
+                    }
+                    cardsContainer.appendChild(cardEl);
+                }, idx * 420);
+            });
+
+            // 모든 카드가 공개된 뒤 최종 집계 및 승패 배너 출력
+            const totalDelay = shuffled.length * 420 + 250;
+            setTimeout(() => {
+                document.getElementById('resSuccessCount').textContent = successCount;
+                document.getElementById('resFailCount').textContent = failCount;
+                statsBox.classList.remove('hidden');
+
+                const verdictIcon = document.getElementById('verdictIcon');
+                const verdictTitle = document.getElementById('verdictTitle');
+                const verdictSubtitle = document.getElementById('verdictSubtitle');
+
+                if (isQuestSuccess) {
+                    playTone('success');
+                    verdictBanner.className = 'rounded-2xl p-3.5 border-2 border-avalon-gold bg-gradient-to-b from-avalon-merlinTeal/80 to-cyan-950/90 text-white animate-scale-up shadow-lg';
+                    verdictIcon.innerHTML = `<span class="text-2xl sm:text-3xl">🏆</span>`;
+                    verdictTitle.textContent = '원정 성공!';
+                    verdictTitle.className = 'font-display text-xl sm:text-2xl font-black tracking-tight text-avalon-goldLight whitespace-nowrap';
+                    verdictSubtitle.textContent = '선 진영이 원정을 완수했습니다.';
+                } else {
+                    playTone('fail');
+                    verdictBanner.className = 'rounded-2xl p-3.5 border-2 border-amber-500 bg-gradient-to-b from-rose-900/85 to-rose-950/95 text-white animate-scale-up shadow-lg';
+                    verdictIcon.innerHTML = `<span class="text-2xl sm:text-3xl">🗡️</span>`;
+                    verdictTitle.textContent = '원정 실패!';
+                    verdictTitle.className = 'font-display text-xl sm:text-2xl font-black tracking-tight text-rose-300 whitespace-nowrap';
+                    verdictSubtitle.textContent = `원정이 저지되었습니다. (실패 ${failCount}장)`;
+                }
+
+                verdictBanner.classList.remove('hidden');
+                actionButtons.classList.remove('hidden');
+
+                renderRoundTrack();
+                renderRoundSelectButtons();
+
+                // 게임 종료 조건(3승 달성) 확인 후 다음 버튼 문구 업데이트
+                const goodWins = state.history.filter(h => h && h.outcome === 'SUCCESS').length;
+                const evilWins = state.history.filter(h => h && h.outcome === 'FAIL').length;
+                const nextBtn = document.getElementById('nextRoundBtn');
+                if (goodWins >= 3) {
+                    nextBtn.textContent = '👑 선 3승! 멀린 암살 / 설정';
+                } else if (evilWins >= 3) {
+                    nextBtn.textContent = '💀 악 승리! 새 게임 준비';
+                } else {
+                    nextBtn.textContent = '다음 라운드 ➡️';
+                }
+            }, totalDelay);
+        }
+
+        function prepareNextRound() {
+            playTone('click');
+            const goodWins = state.history.filter(h => h && h.outcome === 'SUCCESS').length;
+            const evilWins = state.history.filter(h => h && h.outcome === 'FAIL').length;
+
+            if (goodWins >= 3 || evilWins >= 3) {
+                switchView('view-setup');
+                return;
+            }
+
+            // 아직 진행하지 않은 다음 라운드로 자동 이동
+            const nextEmptyIdx = state.history.findIndex(h => h === null);
+            if (nextEmptyIdx !== -1) {
+                state.currentRound = nextEmptyIdx + 1;
+            } else if (state.currentRound < 5) {
+                state.currentRound++;
+            }
+
+            renderRoundSelectButtons();
+            applyOfficialRuleForRound();
+            renderRoundTrack();
+            switchView('view-setup');
+        }
+
+        /* =====================================================================
+           7. 화면 전환, 초기화 모달 및 카카오톡 공유 텍스트 복사
+        ===================================================================== */
+        function switchView(viewId) {
+            const views = ['view-setup', 'view-pass', 'view-vote', 'view-ready-reveal', 'view-result'];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (id === viewId) el.classList.remove('hidden');
+                    else el.classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openResetQuestModal() {
+            playTone('click');
+            document.getElementById('modalTitle').textContent = '원정 다시하기';
+            document.getElementById('modalMessage').textContent = '현재 진행 중인 투표를 취소하고 돌아갈까요?';
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            confirmBtn.onclick = () => {
+                closeModal();
+                state.votes = [];
+                state.currentVoterIndex = 0;
+                state.pendingChoice = null;
+                switchView('view-setup');
+            };
+            document.getElementById('customModal').classList.remove('hidden');
+        }
+
+        function openResetAllModal() {
+            playTone('click');
+            document.getElementById('modalTitle').textContent = '새 게임 초기화';
+            document.getElementById('modalMessage').textContent = '모든 라운드 기록을 초기화할까요?';
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            confirmBtn.onclick = () => {
+                closeModal();
+                state.currentRound = 1;
+                state.votes = [];
+                state.currentVoterIndex = 0;
+                state.pendingChoice = null;
+                state.history = [null, null, null, null, null];
+                initApp();
+                showToast('새 게임으로 초기화되었습니다.');
+            };
+            document.getElementById('customModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.add('hidden');
+        }
+
+        function copyResultToClipboard() {
+            playTone('click');
+            const goodWins = state.history.filter(h => h && h.outcome === 'SUCCESS').length;
+            const evilWins = state.history.filter(h => h && h.outcome === 'FAIL').length;
+
+            let lines = [
+                `🏰 [아발론 원정 결과 기록] (${state.totalPlayers}인 게임)`,
+                `현재 스코어: 선 ${goodWins}승 vs 악 ${evilWins}승`,
+                `------------------------`
+            ];
+
+            state.history.forEach((rec, idx) => {
+                if (rec) {
+                    const icon = rec.outcome === 'SUCCESS' ? '🏆 성공' : '🗡️ 실패';
+                    lines.push(`${idx + 1}R (${rec.questSize}명): ${icon} (성공 ${rec.successCount} / 실패 ${rec.failCount})`);
+                } else {
+                    lines.push(`${idx + 1}R: 미진행`);
+                }
+            });
+
+            const text = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('결과가 클립보드에 복사되었습니다!');
+            } catch (err) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toastBanner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        // 페이지 로드 시 초기화 실행
+        window.onload = initApp;
+    </script>
+</body>
+</html>
